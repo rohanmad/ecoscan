@@ -6,6 +6,8 @@ import { ProductThumb } from "../components/ProductThumb";
 import { ScoreMeter } from "../components/ScoreMeter";
 import { nutriLabel } from "../format";
 
+type SortMode = "eco" | "health" | "both";
+
 const CATEGORIES = [
   { label: "All categories", tag: "" },
   { label: "Oat milks", tag: "en:oat-milks" },
@@ -24,13 +26,14 @@ type State =
 
 export function TopRatedPage() {
   const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<SortMode>("eco");
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
     setState({ status: "loading" });
     api
-      .topRated(category || undefined, 20)
+      .topRated(category || undefined, sort, 20)
       .then((res) => {
         if (!cancelled) setState({ status: "ready", items: res.results });
       })
@@ -43,16 +46,53 @@ export function TopRatedPage() {
     return () => {
       cancelled = true;
     };
-  }, [category]);
+  }, [category, sort]);
 
   return (
     <div className="stack">
       <section className="card">
-        <p className="kicker">Leaderboard · Open Food Facts</p>
-        <h1 className="display-sm top-title">Highest Eco-Rated Groceries</h1>
+        <div className="section-head">
+          <div>
+            <p className="kicker">Leaderboard · Open Food Facts</p>
+            <h1 className="display-sm top-title">Top Rated Groceries</h1>
+          </div>
+          <div className="segmented" role="tablist" aria-label="Rank by">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sort === "eco"}
+              className={sort === "eco" ? "active" : ""}
+              onClick={() => setSort("eco")}
+            >
+              Eco
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sort === "health"}
+              className={sort === "health" ? "active" : ""}
+              onClick={() => setSort("health")}
+            >
+              Health
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sort === "both"}
+              className={sort === "both" ? "active" : ""}
+              onClick={() => setSort("both")}
+            >
+              Both
+            </button>
+          </div>
+        </div>
+
         <p className="muted section-sub">
-          Popular products with the highest Eco-Scores (A and A+). Click any item to see its full
-          score breakdown.
+          {sort === "eco"
+            ? "Popular products with the highest Eco-Scores. Click any item to see its full Eco and Health breakdowns."
+            : sort === "health"
+              ? "Popular products with the highest Health Scores based on nutrition, NOVA processing, and additives."
+              : "Best all-around groceries scoring high on both Eco and Health."}
         </p>
 
         <div className="filter-chips" role="tablist" aria-label="Filter by category">
@@ -74,7 +114,7 @@ export function TopRatedPage() {
       {state.status === "loading" && (
         <section className="card loading-card">
           <div className="pulse-bar" />
-          <p className="muted">Loading top eco-rated items…</p>
+          <p className="muted">Loading top-rated items…</p>
         </section>
       )}
 
@@ -92,6 +132,10 @@ export function TopRatedPage() {
             <ul className="product-list">
               {state.items.map((product, index) => {
                 const nutri = nutriLabel(product.nutri_grade);
+                const primaryScore =
+                  sort === "health" ? (product.health?.score ?? null) : product.eco.score;
+                const primaryGrade =
+                  sort === "health" ? (product.health?.grade ?? null) : product.eco.grade;
                 return (
                   <li key={product.code}>
                     <Link to={`/p/${product.code}`} className="product-row">
@@ -106,14 +150,27 @@ export function TopRatedPage() {
                             "Unknown brand"}
                         </span>
                         <span className="alt-pills">
+                          {sort !== "health" &&
+                            product.health?.known &&
+                            product.health.score !== null && (
+                              <span className="meta-pill">
+                                Health {product.health.grade?.toUpperCase() ?? ""} ·{" "}
+                                {product.health.score}/100
+                              </span>
+                            )}
+                          {sort === "health" && product.eco.known && product.eco.score !== null && (
+                            <span className="meta-pill">
+                              Eco {product.eco.grade?.toUpperCase() ?? ""} · {product.eco.score}/100
+                            </span>
+                          )}
                           {product.category && (
                             <span className="meta-pill">{product.category}</span>
                           )}
                           {nutri && <span className="meta-pill">{nutri}</span>}
                         </span>
-                        <ScoreMeter score={product.eco.score} compact />
+                        <ScoreMeter score={primaryScore} compact />
                       </span>
-                      <EcoBadge score={product.eco.score} grade={product.eco.grade} />
+                      <EcoBadge score={primaryScore} grade={primaryGrade} />
                     </Link>
                   </li>
                 );

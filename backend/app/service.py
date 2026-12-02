@@ -149,25 +149,42 @@ class ProductService:
         )
         return [normalize_product(raw) for raw in raws if raw.get("code")]
 
-    async def get_top_rated(self, category: str | None = None, limit: int = 20) -> list[Product]:
+    async def get_top_rated(
+        self, category: str | None = None, sort: str = "eco", limit: int = 20
+    ) -> list[Product]:
         cat_key = (category or "all").strip().lower()
-        key = f"top_rated:{cat_key}"
+        key = f"top_rated:{sort}:{cat_key}"
         raws = await self._cached(
             key,
             self._settings.category_ttl_seconds,
             lambda: self._off.search_top_rated(
-                category=category, min_score=75 if category else 80, page_size=40
+                category=category, sort=sort, min_score=75 if category else 80, page_size=40
             ),
         )
-        products = [
-            p
-            for raw in raws
-            if raw.get("code")
-            and (p := normalize_product(raw)).name
-            and p.eco.known
-            and p.eco.score is not None
-        ]
-        products.sort(key=lambda p: (-(p.eco.score or 0), -p.popularity, p.name.lower()))
+        products = [p for raw in raws if raw.get("code") and (p := normalize_product(raw)).name]
+        if sort == "health":
+            products = [p for p in products if p.health.known and p.health.score is not None]
+            products.sort(key=lambda p: (-(p.health.score or 0), -p.popularity, p.name.lower()))
+        elif sort == "both":
+            products = [
+                p
+                for p in products
+                if p.eco.known
+                and p.eco.score is not None
+                and p.health.known
+                and p.health.score is not None
+            ]
+            products.sort(
+                key=lambda p: (
+                    -((p.eco.score or 0) + (p.health.score or 0)),
+                    -p.popularity,
+                    p.name.lower(),
+                )
+            )
+        else:
+            products = [p for p in products if p.eco.known and p.eco.score is not None]
+            products.sort(key=lambda p: (-(p.eco.score or 0), -p.popularity, p.name.lower()))
+
         seen: set[tuple[str, str]] = set()
         unique: list[Product] = []
         for product in products:

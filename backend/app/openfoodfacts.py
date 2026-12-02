@@ -25,6 +25,7 @@ PRODUCT_FIELDS = (
 SEARCH_FIELDS = (
     "code,product_name,product_name_en,generic_name,brands,categories,"
     "environmental_score_grade,environmental_score_score,nutriscore_grade,nova_group,"
+    "nutriments,additives_tags,ingredients_analysis_tags,ingredients_n,labels,"
     "image_front_small_url,quantity,unique_scans_n"
 )
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
@@ -154,10 +155,16 @@ class OpenFoodFactsClient:
     async def search_top_rated(
         self,
         category: str | None = None,
+        sort: str = "eco",
         min_score: int = 80,
-        page_size: int = 30,
+        page_size: int = 40,
     ) -> list[dict[str, Any]]:
-        q = f"environmental_score_score:[{min_score} TO 100]"
+        if sort == "health":
+            q = "nutriscore_grade:a"
+        elif sort == "both":
+            q = f"environmental_score_score:[{min(min_score, 70)} TO 100] AND nutriscore_grade:a"
+        else:
+            q = f"environmental_score_score:[{min_score} TO 100]"
         if category:
             q = f'categories:"{category}" AND {q}'
         data = await self._get(

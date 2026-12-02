@@ -268,7 +268,12 @@ export function ProductPage() {
                           {[alt.brand, alt.quantity].filter(Boolean).join(" · ") || "Unknown brand"}
                         </span>
                         <span className="alt-pills">
-                          <span className="gain-pill">+{alt.eco_gain} pts</span>
+                          <span className="gain-pill">+{alt.eco_gain} Eco</span>
+                          {alt.health?.known && alt.health.score !== null && (
+                            <span className="meta-pill">
+                              Health {alt.health.grade?.toUpperCase() ?? ""} · {alt.health.score}/100
+                            </span>
+                          )}
                           <span className="meta-pill">
                             {Math.round(alt.similarity * 100)}% category match
                           </span>

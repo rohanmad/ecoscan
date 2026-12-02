@@ -114,9 +114,12 @@ def create_app(
     async def top_rated(
         request: Request,
         category: str | None = Query(default=None, pattern=r"^en:[a-z0-9-]+$"),
+        sort: str = Query(default="eco", pattern=r"^(eco|health|both)$"),
         limit: int = Query(default=20, ge=1, le=30),
     ) -> SearchResponse:
-        results = await request.app.state.service.get_top_rated(category=category, limit=limit)
+        results = await request.app.state.service.get_top_rated(
+            category=category, sort=sort, limit=limit
+        )
         return SearchResponse(results=results)
 
     return app
