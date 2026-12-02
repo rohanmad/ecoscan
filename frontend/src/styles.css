@@ -824,6 +824,86 @@ button.small {
   flex-shrink: 0;
 }
 
+/* Dual Eco + Health score tiles */
+.dual-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 10px;
+}
+
+.score-tile {
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.score-tile-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.segmented button {
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  border-radius: 7px;
+}
+
+.segmented button:hover:not(:disabled) {
+  background: rgba(22, 35, 27, 0.05);
+  color: var(--ink);
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.metric-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.weight-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.pillar-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.contrib {
+  font-size: 0.74rem;
+}
+
 /* Eco-Score breakdown */
 .breakdown-list {
   list-style: none;

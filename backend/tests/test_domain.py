@@ -188,39 +188,75 @@ def test_rank_limits_brand_repetition_when_other_brands_exist():
     assert [r.brand for r in results] == ["Store", "Store", "Rigoni"]
 
 
-def test_normalize_extracts_ecoscore_breakdown():
+def test_normalize_computes_weighted_eco_and_health_scores():
     record = raw(
         "3017620422003",
         "Nutella",
         12,
         grade="f",
+        nova_group=4,
         ecoscore_data={
             "agribalyse": {
                 "name_en": "Chocolate spread with hazelnuts",
                 "score": 42,
                 "co2_total": 9.11,
             },
-            "adjustments": {
-                "origins_of_ingredients": {
-                    "value": -5,
-                    "warning": "origins_are_100_percent_unknown",
-                },
-                "packaging": {"value": -15, "warning": "unscored_shape"},
-                "production_system": {"value": 0, "labels": []},
-                "threatened_species": {"value": -10, "ingredient": "en:palm-oil"},
-            },
         },
+        packagings=[{"material": "en:glass", "recycling": "en:recycle"}],
+        ingredients_analysis_tags=["en:palm-oil"],
+        nutriments={
+            "sugars_100g": 56.3,
+            "saturated-fat_100g": 10.6,
+            "salt_100g": 0.11,
+            "fiber_100g": 0.0,
+            "proteins_100g": 6.3,
+        },
+        additives_tags=["en:e322"],
+        ingredients_n=7,
     )
     product = normalize_product(record)
-    b = product.eco.breakdown
-    assert b is not None
-    assert b.base_score == 42
-    assert b.base_category == "Chocolate spread with hazelnuts"
-    assert b.co2_per_kg == 9.11
-    assert [(f.label, f.points) for f in b.factors] == [
-        ("Origins & transport", -5),
-        ("Packaging", -15),
-        ("Eco certifications", 0),
-        ("Threatened species", -10),
-    ]
-    assert "palm oil" in (b.factors[3].detail or "").lower()
+    assert product.eco.known is True
+    assert len(product.eco.components) == 5
+    assert product.eco.metrics["co2_per_kg"] == 9.11
+    assert abs(sum(c.weight for c in product.eco.components) - 1.0) < 1e-6
+
+    assert product.health.known is True
+    assert len(product.health.components) == 4
+    assert product.health.score is not None and product.health.score < 50
+    assert product.health.metrics["sugars_100g"] == 56.3
+    assert product.health.metrics["additives_count"] == 1
+
+
+def test_health_score_rewards_whole_foods_over_ultra_processed():
+    oats = normalize_product(
+        raw(
+            "1",
+            "Rolled Oats",
+            90,
+            nova_group=1,
+            labels_tags=["en:organic"],
+            nutriments={
+                "sugars_100g": 1.0,
+                "saturated-fat_100g": 1.2,
+                "salt_100g": 0.01,
+                "fiber_100g": 10.0,
+                "proteins_100g": 13.0,
+            },
+            additives_tags=[],
+            ingredients_n=1,
+        )
+    )
+    soda = normalize_product(
+        raw(
+            "2",
+            "Cola",
+            40,
+            nova_group=4,
+            nutriments={"sugars_100g": 30.0, "saturated-fat_100g": 0.0, "salt_100g": 0.05},
+            additives_tags=["en:e150d", "en:e950", "en:e951"],
+            ingredients_n=16,
+        )
+    )
+    assert oats.health.score is not None and soda.health.score is not None
+    assert oats.health.score >= 85
+    assert soda.health.score <= 45

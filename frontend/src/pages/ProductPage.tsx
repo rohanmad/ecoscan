@@ -16,6 +16,7 @@ export function ProductPage() {
   const { code = "" } = useParams();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [scoreTab, setScoreTab] = useState<"eco" | "health">("eco");
   const basket = useBasket();
 
   useEffect(() => {
@@ -94,8 +95,24 @@ export function ProductPage() {
             {[product.brand, product.quantity].filter(Boolean).join(" · ") || "No brand listed"}
           </p>
 
+          <div className="dual-scores">
+            <div className="score-tile">
+              <span className="score-tile-label">Eco Score</span>
+              <EcoBadge score={product.eco.score} grade={product.eco.grade} size="large" />
+              <ScoreMeter score={product.eco.score} compact />
+            </div>
+            <div className="score-tile">
+              <span className="score-tile-label">Health Score</span>
+              <EcoBadge
+                score={product.health?.score ?? null}
+                grade={product.health?.grade ?? null}
+                size="large"
+              />
+              <ScoreMeter score={product.health?.score ?? null} compact />
+            </div>
+          </div>
+
           <div className="badges">
-            <EcoBadge score={product.eco.score} grade={product.eco.grade} size="large" />
             {nutri && <span className="pill">{nutri}</span>}
             {nova && (
               <span className="pill" title={nova}>
@@ -104,12 +121,10 @@ export function ProductPage() {
             )}
           </div>
 
-          <ScoreMeter score={product.eco.score} />
-
           <p className="muted score-caption">
             {product.eco.known
-              ? `${scoreLabel(product.eco.score)} · Open Food Facts environmental rating (0–100, higher is better).`
-              : "Open Food Facts has no Eco-Score for this product yet, so it can't be compared."}
+              ? `${scoreLabel(product.eco.score)} · Both scores are computed on a 0–100 scale from product lifecycle, packaging, nutrition, and ingredient data.`
+              : "Not enough environmental data in Open Food Facts to compute an Eco Score for this product."}
           </p>
 
           <div className="actions">
@@ -129,56 +144,95 @@ export function ProductPage() {
         </div>
       </section>
 
-      {product.eco.known && product.eco.breakdown && (
+      {((product.eco.components && product.eco.components.length > 0) ||
+        (product.health?.components && product.health.components.length > 0)) && (
         <section className="card">
           <div className="section-head">
-            <h2>Why this Eco-Score?</h2>
-            {product.eco.breakdown.co2_per_kg !== null && (
-              <span className="meta-pill">
-                ~{product.eco.breakdown.co2_per_kg} kg CO₂e / kg
-              </span>
-            )}
+            <h2>Score breakdown</h2>
+            <div className="segmented" role="tablist" aria-label="Score breakdown">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scoreTab === "eco"}
+                className={scoreTab === "eco" ? "active" : ""}
+                onClick={() => setScoreTab("eco")}
+              >
+                Eco ({product.eco.score ?? "–"})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scoreTab === "health"}
+                className={scoreTab === "health" ? "active" : ""}
+                onClick={() => setScoreTab("health")}
+              >
+                Health ({product.health?.score ?? "–"})
+              </button>
+            </div>
           </div>
-          <p className="muted section-sub">
-            Open Food Facts starts from the Agribalyse lifecycle score for this food type, then
-            adds bonuses or penalties for sourcing, packaging, certifications, and threatened
-            species.
-          </p>
-          <ul className="breakdown-list">
-            {product.eco.breakdown.base_score !== null && (
-              <li className="breakdown-row base-row">
-                <span className="breakdown-text">
-                  <strong>Lifecycle base (Agribalyse)</strong>
-                  {product.eco.breakdown.base_category && (
-                    <span className="muted">{product.eco.breakdown.base_category}</span>
+
+          {scoreTab === "eco" ? (
+            <>
+              <p className="muted section-sub">
+                Weighted 5-pillar model combining log-scaled carbon intensity (Agribalyse LCA),
+                packaging circularity, ingredient footprint, certifications, and processing energy.
+              </p>
+              {product.eco.metrics?.co2_per_kg != null && (
+                <div className="metric-strip">
+                  <span className="meta-pill">
+                    Carbon: ~{product.eco.metrics.co2_per_kg} kg CO₂e / kg
+                  </span>
+                </div>
+              )}
+              <PillarList
+                components={product.eco.components ?? []}
+                total={product.eco.score}
+                label="Eco Score"
+              />
+            </>
+          ) : (
+            <>
+              <p className="muted section-sub">
+                Weighted 4-pillar model combining per-100g nutrition (sugars, saturated fat, salt,
+                fiber, protein), NOVA processing level, additives &amp; E-numbers, and ingredient
+                quality.
+              </p>
+              {product.health?.metrics && (
+                <div className="metric-strip">
+                  {product.health.metrics.sugars_100g != null && (
+                    <span className="meta-pill">
+                      Sugar: {product.health.metrics.sugars_100g}g / 100g
+                    </span>
                   )}
-                </span>
-                <span className="pts neutral">{product.eco.breakdown.base_score}</span>
-              </li>
-            )}
-            {product.eco.breakdown.factors.map((factor) => {
-              const tone = factor.points > 0 ? "pos" : factor.points < 0 ? "neg" : "neutral";
-              const sign = factor.points > 0 ? "+" : "";
-              return (
-                <li key={factor.label} className="breakdown-row">
-                  <span className="breakdown-text">
-                    <strong>{factor.label}</strong>
-                    {factor.detail && <span className="muted">{factor.detail}</span>}
-                  </span>
-                  <span className={`pts ${tone}`}>
-                    {sign}
-                    {factor.points}
-                  </span>
-                </li>
-              );
-            })}
-            <li className="breakdown-row total-row">
-              <span className="breakdown-text">
-                <strong>Final Eco-Score</strong>
-              </span>
-              <span className="pts total">{product.eco.score} / 100</span>
-            </li>
-          </ul>
+                  {product.health.metrics.saturated_fat_100g != null && (
+                    <span className="meta-pill">
+                      Sat. fat: {product.health.metrics.saturated_fat_100g}g
+                    </span>
+                  )}
+                  {product.health.metrics.salt_100g != null && (
+                    <span className="meta-pill">
+                      Salt: {product.health.metrics.salt_100g}g
+                    </span>
+                  )}
+                  {product.health.metrics.fiber_100g != null && (
+                    <span className="meta-pill">
+                      Fiber: {product.health.metrics.fiber_100g}g
+                    </span>
+                  )}
+                  {product.health.metrics.proteins_100g != null && (
+                    <span className="meta-pill">
+                      Protein: {product.health.metrics.proteins_100g}g
+                    </span>
+                  )}
+                </div>
+              )}
+              <PillarList
+                components={product.health?.components ?? []}
+                total={product.health?.score ?? null}
+                label="Health Score"
+              />
+            </>
+          )}
         </section>
       )}
 
@@ -238,5 +292,46 @@ export function ProductPage() {
         )}
       </section>
     </div>
+  );
+}
+
+function PillarList({
+  components,
+  total,
+  label,
+}: {
+  components: NonNullable<AlternativesResponse["product"]["eco"]["components"]>;
+  total: number | null;
+  label: string;
+}) {
+  if (components.length === 0) {
+    return <p className="muted">Not enough product data to compute a {label} breakdown.</p>;
+  }
+  return (
+    <ul className="breakdown-list">
+      {components.map((c) => {
+        const tone = c.score >= 65 ? "pos" : c.score < 40 ? "neg" : "neutral";
+        return (
+          <li key={c.name} className="breakdown-row">
+            <span className="breakdown-text">
+              <strong>
+                {c.name} <span className="weight-tag">{Math.round(c.weight * 100)}%</span>
+              </strong>
+              <span className="muted">{c.detail}</span>
+            </span>
+            <span className="pillar-right">
+              <span className={`pts ${tone}`}>{c.score}/100</span>
+              <span className="muted contrib">+{c.weighted}</span>
+            </span>
+          </li>
+        );
+      })}
+      <li className="breakdown-row total-row">
+        <span className="breakdown-text">
+          <strong>Weighted {label}</strong>
+        </span>
+        <span className="pts total">{total ?? "–"} / 100</span>
+      </li>
+    </ul>
   );
 }

@@ -1,21 +1,17 @@
-export type EcoFactor = {
-  label: string;
-  points: number;
-  detail: string | null;
+export type ScoreComponent = {
+  name: string;
+  weight: number;
+  score: number;
+  weighted: number;
+  detail: string;
 };
 
-export type EcoBreakdown = {
-  base_score: number | null;
-  base_category: string | null;
-  co2_per_kg: number | null;
-  factors: EcoFactor[];
-};
-
-export type EcoScore = {
+export type ScoreResult = {
   known: boolean;
   grade: string | null;
   score: number | null;
-  breakdown?: EcoBreakdown | null;
+  components?: ScoreComponent[];
+  metrics?: Record<string, number | string | null>;
 };
 
 export type Product = {
@@ -25,7 +21,8 @@ export type Product = {
   category: string | null;
   image_url: string | null;
   quantity: string | null;
-  eco: EcoScore;
+  eco: ScoreResult;
+  health?: ScoreResult;
   nutri_grade: string | null;
   nova_group: number | null;
 };

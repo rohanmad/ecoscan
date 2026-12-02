@@ -9,7 +9,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-VALID_ECO_GRADES = frozenset({"a+", "a", "b", "c", "d", "e", "f"})
+from app.scoring import ScoreResult, compute_eco_score, compute_health_score
+
 VALID_NUTRI_GRADES = frozenset({"a", "b", "c", "d", "e"})
 NUTRI_RANK = {grade: rank for rank, grade in enumerate("abcde")}
 
@@ -30,32 +31,6 @@ GENERIC_CATEGORIES = frozenset(
 )
 
 
-class EcoFactor(BaseModel):
-    """One bonus or penalty applied on top of the Agribalyse lifecycle base score."""
-
-    label: str
-    points: int
-    detail: str | None = None
-
-
-class EcoBreakdown(BaseModel):
-    """Transparent breakdown of how Open Food Facts computed the Eco-Score."""
-
-    base_score: int | None = None
-    base_category: str | None = None
-    co2_per_kg: float | None = None
-    factors: list[EcoFactor] = Field(default_factory=list)
-
-
-class EcoScore(BaseModel):
-    """Open Food Facts Eco-Score: a 0-100 rating where higher is better, with an A-F grade."""
-
-    known: bool
-    grade: str | None = None
-    score: int | None = None
-    breakdown: EcoBreakdown | None = None
-
-
 class Product(BaseModel):
     code: str
     name: str
@@ -63,7 +38,8 @@ class Product(BaseModel):
     category: str | None = None
     image_url: str | None = None
     quantity: str | None = None
-    eco: EcoScore
+    eco: ScoreResult
+    health: ScoreResult = Field(default_factory=lambda: ScoreResult(known=False))
     nutri_grade: str | None = None
     nova_group: int | None = None
     # Internal: used to find and rank a comparison pool, not sent to clients.
@@ -119,91 +95,6 @@ def _clean_brand(raw_brands: Any) -> str | None:
     return first
 
 
-def _as_score(value: Any) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    if not 0 <= value <= 100:
-        return None
-    return round(value)
-
-
-def _as_int(value: Any) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return round(value)
-
-
-def _extract_eco_breakdown(raw: dict[str, Any]) -> EcoBreakdown | None:
-    """Parse Open Food Facts `ecoscore_data` into a plain-language breakdown."""
-    data = raw.get("ecoscore_data")
-    if not isinstance(data, dict):
-        return None
-
-    agri = data.get("agribalyse") if isinstance(data.get("agribalyse"), dict) else {}
-    base_score = _as_score(agri.get("score"))
-    base_category = _clean_text(agri.get("name_en")) or None
-    co2_raw = agri.get("co2_total")
-    co2_per_kg = (
-        round(float(co2_raw), 2)
-        if isinstance(co2_raw, int | float) and not isinstance(co2_raw, bool) and co2_raw >= 0
-        else None
-    )
-
-    adj = data.get("adjustments") if isinstance(data.get("adjustments"), dict) else {}
-    factors: list[EcoFactor] = []
-
-    origins = adj.get("origins_of_ingredients")
-    if isinstance(origins, dict) and (pts := _as_int(origins.get("value"))) is not None:
-        warn = _clean_text(origins.get("warning"))
-        detail = (
-            "Ingredient origins not disclosed"
-            if "unknown" in warn
-            else "Based on ingredient origin and transport distance"
-        )
-        factors.append(EcoFactor(label="Origins & transport", points=pts, detail=detail))
-
-    packaging = adj.get("packaging")
-    if isinstance(packaging, dict) and (pts := _as_int(packaging.get("value"))) is not None:
-        warn = _clean_text(packaging.get("warning"))
-        detail = (
-            "Packaging recyclability data missing or low"
-            if warn
-            else "Based on packaging materials and recyclability"
-        )
-        factors.append(EcoFactor(label="Packaging", points=pts, detail=detail))
-
-    production = adj.get("production_system")
-    if isinstance(production, dict) and (pts := _as_int(production.get("value"))) is not None:
-        labels = production.get("labels")
-        if isinstance(labels, list) and labels:
-            pretty = ", ".join(humanize_tag(str(lb)) for lb in labels[:3])
-            detail = f"Certified: {pretty}"
-        elif pts > 0:
-            detail = "Certified organic or eco-label bonus"
-        else:
-            detail = "No organic or eco-certifications listed"
-        factors.append(EcoFactor(label="Eco certifications", points=pts, detail=detail))
-
-    threatened = adj.get("threatened_species")
-    if isinstance(threatened, dict) and (pts := _as_int(threatened.get("value"))) is not None:
-        ing = _clean_text(threatened.get("ingredient"))
-        detail = (
-            f"Contains {humanize_tag(ing).lower()}"
-            if ing
-            else "No deforestation-linked ingredients flagged"
-        )
-        factors.append(EcoFactor(label="Threatened species", points=pts, detail=detail))
-
-    if base_score is None and not factors:
-        return None
-    return EcoBreakdown(
-        base_score=base_score,
-        base_category=base_category,
-        co2_per_kg=co2_per_kg,
-        factors=factors,
-    )
-
-
 def normalize_product(raw: dict[str, Any]) -> Product:
     """Map an Open Food Facts product record (v2 product API or Search-a-licious) to Product."""
     name = next(
@@ -220,22 +111,8 @@ def normalize_product(raw: dict[str, Any]) -> Product:
     )
     brand = _clean_brand(raw.get("brands"))
 
-    # Search-a-licious uses environmental_score_*; the v2 product API uses ecoscore_*.
-    raw_grade = raw.get("ecoscore_grade") or raw.get("environmental_score_grade")
-    raw_score = raw.get("ecoscore_score")
-    if raw_score is None:
-        raw_score = raw.get("environmental_score_score")
-
-    grade = _clean_text(raw_grade).lower()
-    if grade == "a-plus":
-        grade = "a+"
-    score = _as_score(raw_score)
-    eco = EcoScore(
-        known=score is not None,
-        grade=grade if grade in VALID_ECO_GRADES else None,
-        score=score,
-        breakdown=_extract_eco_breakdown(raw) if score is not None else None,
-    )
+    eco = compute_eco_score(raw)
+    health = compute_health_score(raw)
 
     nutri = _clean_text(raw.get("nutriscore_grade")).lower()
     nova_raw = raw.get("nova_group")
@@ -257,6 +134,7 @@ def normalize_product(raw: dict[str, Any]) -> Product:
         image_url=_clean_text(raw.get("image_front_small_url")) or None,
         quantity=_clean_text(raw.get("quantity")) or None,
         eco=eco,
+        health=health,
         nutri_grade=nutri if nutri in VALID_NUTRI_GRADES else None,
         nova_group=nova,
         category_tags=candidates,
