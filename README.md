@@ -10,9 +10,10 @@ EcoSwap is a full-stack app built on real, public product data. It runs locally 
 
 - **Barcode lookup.** Type a barcode, or scan one with the phone camera (EAN-8/13, UPC-A/E).
 - **Product name search.** Find products without a barcode.
-- **Eco-Score and context.** Shows the 0–100 Eco-Score and grade, plus Nutri-Score and NOVA processing level, so a greener product isn't mistaken for a healthier one.
-- **Greener alternatives.** Ranks higher-scoring products from the same kind of food, with the Eco-Score gain and a similarity score for each.
-- **Basket.** Add products to a basket, and see the average Eco-Score and what it would be if you made each available swap. The projection is labeled as a projection.
+- **Eco & Health scoring.** Computes a transparent 5-pillar Sustainability Score (carbon intensity, packaging circularity, ingredient footprint, certifications, processing energy) and a 4-pillar Health Score (per-100g nutrition, NOVA processing, additives/E-numbers, ingredient quality), with full weighted breakdowns on every product page.
+- **Greener alternatives.** Ranks higher-scoring products from the same kind of food, showing Eco gain, Health Score, and category match percentage for each.
+- **Top Rated leaderboard.** Browse the highest-scoring groceries overall or by category, filtered by **Eco**, **Health**, or **Both**.
+- **Basket.** Add products to a basket, see your average Eco-Score and projected lift, and apply one-click swaps.
 
 ## How alternatives are chosen
 
@@ -78,15 +79,16 @@ With Docker: `docker compose up --build`, then open http://localhost:8080. (The 
 | --- | --- |
 | `GET /api/products/{barcode}` | One product: name, brand, Eco-Score, Nutri-Score, NOVA, image |
 | `GET /api/products/{barcode}/alternatives?limit=5` | The product, its comparison category, ranked alternatives, and a note when there are none |
-| `GET /api/search?q=oat%20milk&limit=12` | Matching products |
+| `GET /api/search?q=oat%20milk&limit=12` | Matching products via Open Food Facts Search-a-licious |
+| `GET /api/top-rated?sort=both&category=en:oat-milks` | Top-rated groceries ranked by `eco`, `health`, or `both` |
 | `GET /api/health` | Liveness |
 
 Errors: `404` unknown barcode, `422` malformed barcode, `502` Open Food Facts unavailable with no cached copy, `503` with `Retry-After` when our own request queue is full.
 
 ## Testing and CI
 
-- **Backend (32 tests).** Unit tests for normalization, category selection, similarity, and ranking. API tests run against a fake Open Food Facts transport, so they never hit the network. They cover caching, negative caching, throttling, retries, stale fallback, and error responses.
-- **Frontend (10 tests).** Basket storage and projection math, and formatting helpers.
+- **Backend (38 tests).** Unit tests for the 5-pillar Eco Score, 4-pillar Health Score, normalization, category selection, similarity, and brand-diverse ranking. API tests run against a fake Open Food Facts transport, covering caching, negative caching, throttling, retries, stale fallback, top-rated ranking, and error responses.
+- **Frontend (11 tests).** Basket storage, in-place swap and projection math, and formatting helpers.
 - **CI.** `.github/workflows/ci.yml` runs lint, format check, tests, typecheck, and build for both halves on every push.
 
 ## Limitations
