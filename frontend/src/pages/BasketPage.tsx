@@ -3,17 +3,22 @@ import { Link } from "react-router";
 import { api, type Alternative } from "../api";
 import { EcoBadge } from "../components/EcoBadge";
 import { ProductThumb } from "../components/ProductThumb";
+import { ScoreMeter } from "../components/ScoreMeter";
 import { summarizeBasket } from "../basket";
 import { pluralize } from "../format";
 import { useBasket } from "../useBasket";
 
-type TopPick = { status: "loading" } | { status: "none" } | { status: "found"; alt: Alternative } | { status: "error" };
+type TopPick =
+  | { status: "loading" }
+  | { status: "none" }
+  | { status: "found"; alt: Alternative }
+  | { status: "error" };
 
 export function BasketPage() {
-  const { items, remove } = useBasket();
+  const { items, remove, replace } = useBasket();
   const [picks, setPicks] = useState<Record<string, TopPick>>({});
 
-  // Fetch each item's top swap one at a time, so we stay gentle on the free Open Food Facts API.
+  // Fetch each item's top swap one at a time, so we stay polite to Open Food Facts.
   const codesKey = items.map((item) => item.code).join(",");
   useEffect(() => {
     let cancelled = false;
@@ -50,14 +55,19 @@ export function BasketPage() {
   }, [picks]);
 
   const summary = summarizeBasket(items, topGainByCode);
+  const lift =
+    summary.averageScore !== null && summary.averageAfterSwaps !== null
+      ? Math.round((summary.averageAfterSwaps - summary.averageScore) * 10) / 10
+      : 0;
 
   if (items.length === 0) {
     return (
-      <section className="card">
-        <h1>Your basket is empty</h1>
+      <section className="card empty-state">
+        <p className="kicker">Basket</p>
+        <h1 className="display-sm">Your basket is empty</h1>
         <p className="muted">
-          Add products from a product page to see your average Eco-Score and the swaps that would
-          improve it.
+          Save products from any lookup to see your average Eco-Score and apply greener swaps with
+          one click.
         </p>
         <Link to="/" className="button-link">
           Find a product
@@ -69,29 +79,37 @@ export function BasketPage() {
   return (
     <div className="stack">
       <section className="card">
-        <h1>Your basket</h1>
+        <div className="section-head">
+          <h1>Your basket</h1>
+          <span className="muted">{pluralize(summary.itemCount, "item")}</span>
+        </div>
+
         <div className="stats">
-          <Stat label="Items" value={String(summary.itemCount)} />
           <Stat
-            label="Average Eco-Score"
+            label="Current average"
             value={summary.averageScore === null ? "–" : `${summary.averageScore}/100`}
           />
           <Stat
-            label="If you made every swap"
-            value={
-              summary.averageAfterSwaps === null
-                ? "–"
-                : `${summary.averageAfterSwaps}/100`
-            }
+            label="With top swaps"
+            value={summary.averageAfterSwaps === null ? "–" : `${summary.averageAfterSwaps}/100`}
+            accent={lift > 0 ? `+${lift} pts` : undefined}
+          />
+          <Stat
+            label="Swappable items"
+            value={`${summary.swappableCount} / ${summary.scoredCount}`}
           />
         </div>
-        <p className="muted">
+
+        {summary.averageAfterSwaps !== null && (
+          <ScoreMeter score={summary.averageAfterSwaps} compareTo={summary.averageScore} />
+        )}
+
+        <p className="muted score-caption">
           {summary.scoredCount === 0
             ? "None of these products has an Eco-Score yet."
-            : `${pluralize(summary.swappableCount, "item")} of ${pluralize(
-                summary.scoredCount,
-                "scored item",
-              )} ${summary.swappableCount === 1 ? "has" : "have"} a greener swap. The second figure assumes you switch each of those to its top pick. It is a projection, not a measured result.`}
+            : lift > 0
+              ? `Swapping ${pluralize(summary.swappableCount, "item")} to the top pick would raise your average Eco-Score by ${lift} points (projection).`
+              : "Every scored item in your basket is already near the top of its category."}
         </p>
       </section>
 
@@ -110,9 +128,24 @@ export function BasketPage() {
                   </span>
                   <EcoBadge score={item.eco_score} grade={item.eco_grade} />
                 </Link>
-                <button type="button" className="secondary small" onClick={() => remove(item.code)}>
-                  Remove
-                </button>
+                <div className="basket-actions">
+                  {pick?.status === "found" && (
+                    <button
+                      type="button"
+                      className="small"
+                      onClick={() => replace(item.code, pick.alt)}
+                    >
+                      Swap
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary small"
+                    onClick={() => remove(item.code)}
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -128,16 +161,19 @@ function PickLine({ pick }: { pick: TopPick | undefined }) {
   if (pick.status === "none") return <span className="muted">No greener swap found.</span>;
   return (
     <span className="gain">
-      Top swap: {pick.alt.name} (+{pick.alt.eco_gain})
+      Top swap: {pick.alt.name} (+{pick.alt.eco_gain} pts)
     </span>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <div className="stat">
-      <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
+      <span className="stat-value">
+        {value}
+        {accent && <span className="stat-accent">{accent}</span>}
+      </span>
     </div>
   );
 }

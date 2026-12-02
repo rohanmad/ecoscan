@@ -19,10 +19,8 @@ from app.domain import (
 from app.openfoodfacts import OpenFoodFactsClient, UpstreamBusy, UpstreamUnavailable
 
 MISSING_MARKER = {"_missing": True}
-# Number of category pools to try before giving up. The first is the most specific.
+# Number of category pools to combine. The first is the most specific.
 MAX_CATEGORY_ATTEMPTS = 2
-# A pool this size is enough to make a meaningful comparison.
-MIN_POOL_SIZE = 10
 
 
 class ProductNotFound(Exception):
@@ -104,22 +102,29 @@ class ProductService:
                 note="There is no specific category for this product, so there is nothing to compare against.",
             )
 
-        best_tag: str | None = None
-        best: list[Alternative] = []
-        best_pool = 0
+        # Combine the top two most-specific category pools so a sparse leaf tag doesn't hide
+        # better-known alternatives in the canonical sibling/parent category.
+        merged: dict[str, Product] = {}
+        chosen_tag: str | None = None
         for tag in candidates[:MAX_CATEGORY_ATTEMPTS]:
             pool = await self._category_pool(tag)
-            alternatives = rank_alternatives(
-                product,
-                pool,
-                min_gain=self._settings.min_eco_gain,
-                limit=limit,
-                min_similarity=self._settings.min_similarity,
-            )
-            if best_tag is None or len(alternatives) > len(best):
-                best_tag, best, best_pool = tag, alternatives, len(pool)
-            if len(pool) >= MIN_POOL_SIZE and len(alternatives) >= limit:
+            if chosen_tag is None and pool:
+                chosen_tag = tag
+            for item in pool:
+                if item.code and item.code not in merged:
+                    merged[item.code] = item
+            if len(merged) >= 100:
                 break
+
+        best_pool = len(merged)
+        best = rank_alternatives(
+            product,
+            list(merged.values()),
+            min_gain=self._settings.min_eco_gain,
+            limit=limit,
+            min_similarity=self._settings.min_similarity,
+        )
+        best_tag = chosen_tag or candidates[0]
 
         note = None
         if not best:

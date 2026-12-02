@@ -38,6 +38,17 @@ export function removeFromBasket(items: BasketItem[], code: string): BasketItem[
   return items.filter((item) => item.code !== code);
 }
 
+export function replaceInBasket(
+  items: BasketItem[],
+  oldCode: string,
+  replacement: BasketItem,
+): BasketItem[] {
+  const withoutDuplicate = items.filter(
+    (item) => item.code !== replacement.code || item.code === oldCode,
+  );
+  return withoutDuplicate.map((item) => (item.code === oldCode ? replacement : item));
+}
+
 export function parseBasket(raw: string | null): BasketItem[] {
   if (!raw) return [];
   try {

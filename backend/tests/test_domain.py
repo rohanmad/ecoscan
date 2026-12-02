@@ -155,3 +155,34 @@ def test_rank_excludes_products_that_only_share_a_broad_category():
     results = rank_alternatives(source, [honey, cocoa], min_gain=10, limit=5)
     assert [r.name for r in results] == ["Cocoa spread"]
     assert results[0].similarity == 0.75
+
+
+def test_normalize_handles_search_a_licious_fields_and_brand_slugs():
+    record = {
+        "code": "8052575090254",
+        "product_name": "Nocciolata bio",
+        "brands": ["xx:rigoni-di-asiago"],
+        "categories": ["en:spreads", "en:cocoa-and-hazelnuts-spreads"],
+        "environmental_score_grade": "c",
+        "environmental_score_score": 55,
+        "unique_scans_n": 704,
+    }
+    product = normalize_product(record)
+    assert product.brand == "Rigoni Di Asiago"
+    assert product.eco.known is True
+    assert product.eco.grade == "c"
+    assert product.eco.score == 55
+    assert product.category == "Cocoa and hazelnuts spreads"
+    assert product.popularity == 704
+
+
+def test_rank_limits_brand_repetition_when_other_brands_exist():
+    source = normalize_product(raw("1", "Nutella", 12))
+    pool = [
+        normalize_product(raw("2", "Spread A", 60, brand="Store")),
+        normalize_product(raw("3", "Spread B", 58, brand="Store")),
+        normalize_product(raw("4", "Spread C", 56, brand="Store")),
+        normalize_product(raw("5", "Other Brand", 45, brand="Rigoni")),
+    ]
+    results = rank_alternatives(source, pool, min_gain=10, limit=3, max_per_brand=2)
+    assert [r.brand for r in results] == ["Store", "Store", "Rigoni"]

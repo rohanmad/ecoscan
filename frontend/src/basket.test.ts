@@ -3,6 +3,7 @@ import {
   addToBasket,
   parseBasket,
   removeFromBasket,
+  replaceInBasket,
   summarizeBasket,
   toBasketItem,
   type BasketItem,
@@ -34,6 +35,11 @@ describe("basket storage", () => {
   it("removes by code", () => {
     const items = removeFromBasket([item("1", 40), item("2", 50)], "1");
     expect(items.map((i) => i.code)).toEqual(["2"]);
+  });
+
+  it("replaces an item in place without duplicating", () => {
+    const items = replaceInBasket([item("1", 12), item("2", 60)], "1", item("3", 67));
+    expect(items.map((i) => i.code)).toEqual(["3", "2"]);
   });
 
   it("parses valid JSON and ignores corrupt or foreign data", () => {

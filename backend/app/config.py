@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ECOSWAP_", env_file=".env", extra="ignore")
 
     off_base_url: str = "https://world.openfoodfacts.org"
+    off_search_url: str = "https://search.openfoodfacts.org"
     # Open Food Facts asks API users to identify themselves. Add a contact via ECOSWAP_USER_AGENT.
     user_agent: str = "EcoSwap/0.1 (personal project)"
 
@@ -17,11 +18,11 @@ class Settings(BaseSettings):
     category_ttl_seconds: int = 24 * 3600
     search_ttl_seconds: int = 24 * 3600
 
-    # Throttling for outbound Open Food Facts requests. Search is the strict one.
-    search_min_interval_seconds: float = 6.0
-    product_min_interval_seconds: float = 0.6
-    max_queue_wait_seconds: float = 8.0
-    request_timeout_seconds: float = 8.0
+    # Throttling for outbound Open Food Facts requests.
+    search_min_interval_seconds: float = 0.5
+    product_min_interval_seconds: float = 0.5
+    max_queue_wait_seconds: float = 10.0
+    request_timeout_seconds: float = 10.0
 
     # An alternative must score at least this many Eco-Score points higher.
     min_eco_gain: int = 10

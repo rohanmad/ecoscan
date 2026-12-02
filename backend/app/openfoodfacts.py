@@ -1,4 +1,9 @@
-"""Thin async client for the Open Food Facts API with throttling and retries."""
+"""Thin async client for the Open Food Facts APIs with throttling and retries.
+
+Product-by-barcode lookups go to world.openfoodfacts.org/api/v2/product.
+Text and category searches go to search.openfoodfacts.org (Search-a-licious), which supports
+full-text queries, popularity sorting, and has far higher availability than legacy v2 search.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +17,13 @@ from app.config import Settings
 
 PRODUCT_FIELDS = (
     "code,product_name,product_name_en,generic_name,brands,categories_tags,"
-    "ecoscore_grade,ecoscore_score,nutriscore_grade,nova_group,image_front_small_url,quantity"
+    "ecoscore_grade,ecoscore_score,nutriscore_grade,nova_group,image_front_small_url,quantity,"
+    "unique_scans_n"
+)
+SEARCH_FIELDS = (
+    "code,product_name,product_name_en,generic_name,brands,categories,"
+    "environmental_score_grade,environmental_score_score,nutriscore_grade,nova_group,"
+    "image_front_small_url,quantity,unique_scans_n"
 )
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
@@ -52,9 +63,16 @@ class Throttle:
 
 class OpenFoodFactsClient:
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
+        headers = {"User-Agent": settings.user_agent, "Accept": "application/json"}
         self._http = httpx.AsyncClient(
             base_url=settings.off_base_url,
-            headers={"User-Agent": settings.user_agent, "Accept": "application/json"},
+            headers=headers,
+            timeout=settings.request_timeout_seconds,
+            transport=transport,
+        )
+        self._search_http = httpx.AsyncClient(
+            base_url=settings.off_search_url,
+            headers=headers,
             timeout=settings.request_timeout_seconds,
             transport=transport,
         )
@@ -67,14 +85,21 @@ class OpenFoodFactsClient:
 
     async def aclose(self) -> None:
         await self._http.aclose()
+        await self._search_http.aclose()
 
-    async def _get(self, path: str, params: dict[str, Any], throttle: Throttle) -> dict[str, Any]:
-        # Open Food Facts intermittently returns 503 on search. Retry with exponential backoff.
+    async def _get(
+        self,
+        client: httpx.AsyncClient,
+        path: str,
+        params: dict[str, Any],
+        throttle: Throttle,
+    ) -> dict[str, Any]:
+        # Retry transient 5xx/429 responses with exponential backoff.
         last_error: Exception | None = None
         for attempt in range(4):
             await throttle.acquire()
             try:
-                response = await self._http.get(path, params=params)
+                response = await client.get(path, params=params)
             except httpx.TransportError as exc:
                 last_error = exc
             else:
@@ -87,6 +112,7 @@ class OpenFoodFactsClient:
 
     async def get_product(self, code: str) -> dict[str, Any] | None:
         data = await self._get(
+            self._http,
             f"/api/v2/product/{code}.json",
             {"fields": PRODUCT_FIELDS},
             self._product_throttle,
@@ -97,16 +123,28 @@ class OpenFoodFactsClient:
 
     async def search_category(self, tag: str, page_size: int = 100) -> list[dict[str, Any]]:
         data = await self._get(
-            "/api/v2/search",
-            {"categories_tags": tag, "fields": PRODUCT_FIELDS, "page_size": page_size},
+            self._search_http,
+            "/search",
+            {
+                "q": f'categories:"{tag}"',
+                "fields": SEARCH_FIELDS,
+                "page_size": page_size,
+                "sort_by": "-unique_scans_n",
+            },
             self._search_throttle,
         )
-        return list(data.get("products") or [])
+        return list(data.get("hits") or [])
 
     async def search_text(self, query: str, page_size: int = 12) -> list[dict[str, Any]]:
         data = await self._get(
-            "/api/v2/search",
-            {"search_terms": query, "fields": PRODUCT_FIELDS, "page_size": page_size},
+            self._search_http,
+            "/search",
+            {
+                "q": query,
+                "fields": SEARCH_FIELDS,
+                "page_size": page_size,
+                "sort_by": "-unique_scans_n",
+            },
             self._search_throttle,
         )
-        return list(data.get("products") or [])
+        return list(data.get("hits") or [])

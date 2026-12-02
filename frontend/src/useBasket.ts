@@ -5,6 +5,7 @@ import {
   addToBasket,
   parseBasket,
   removeFromBasket,
+  replaceInBasket,
   toBasketItem,
 } from "./basket";
 import type { Product } from "./api";
@@ -42,10 +43,14 @@ export function useBasket() {
     write(removeFromBasket(read(), code));
   }, []);
 
+  const replace = useCallback((oldCode: string, replacement: Product) => {
+    write(replaceInBasket(read(), oldCode, toBasketItem(replacement)));
+  }, []);
+
   const contains = useCallback(
     (code: string) => items.some((item) => item.code === code),
     [items],
   );
 
-  return { items, add, remove, contains };
+  return { items, add, remove, replace, contains };
 }

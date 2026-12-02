@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router";
 import { ApiError, api, type AlternativesResponse } from "../api";
 import { EcoBadge } from "../components/EcoBadge";
 import { ProductThumb } from "../components/ProductThumb";
-import { novaLabel, nutriLabel, scoreLabel, similarityLabel } from "../format";
+import { ScoreMeter } from "../components/ScoreMeter";
+import { novaLabel, nutriLabel, scoreLabel } from "../format";
 import { useBasket } from "../useBasket";
 
 type State =
@@ -40,8 +41,9 @@ export function ProductPage() {
 
   if (state.status === "loading") {
     return (
-      <section className="card">
-        <p className="muted">Looking up {code}…</p>
+      <section className="card loading-card">
+        <div className="pulse-bar" />
+        <p className="muted">Looking up barcode {code} and finding swaps…</p>
       </section>
     );
   }
@@ -49,7 +51,7 @@ export function ProductPage() {
   if (state.status === "error") {
     const notFound = state.message.toLowerCase().includes("no product");
     return (
-      <section className="card">
+      <section className="card empty-state">
         <h1>{notFound ? "Product not found" : "Couldn't load this product"}</h1>
         <p className="error">{state.message}</p>
         {state.retryAfter !== null && (
@@ -69,76 +71,118 @@ export function ProductPage() {
     );
   }
 
-  const { product, alternatives, note, category, attribution } = state.data;
+  const { product, alternatives, note, category } = state.data;
   const inBasket = basket.contains(product.code);
   const nutri = nutriLabel(product.nutri_grade);
   const nova = novaLabel(product.nova_group);
 
   return (
     <div className="stack">
+      <div className="breadcrumb">
+        <Link to="/">← Back to search</Link>
+        <span className="muted">Barcode {product.code}</span>
+      </div>
+
       <section className="card product-hero">
-        <ProductThumb name={product.name} imageUrl={product.image_url} />
+        <div className="thumb-frame">
+          <ProductThumb name={product.name} imageUrl={product.image_url} />
+        </div>
         <div className="product-info">
           <p className="eyebrow">{category ?? "Grocery product"}</p>
-          <h1>{product.name || "Unnamed product"}</h1>
+          <h1 className="product-title">{product.name || "Unnamed product"}</h1>
           <p className="muted">
             {[product.brand, product.quantity].filter(Boolean).join(" · ") || "No brand listed"}
           </p>
+
           <div className="badges">
             <EcoBadge score={product.eco.score} grade={product.eco.grade} size="large" />
             {nutri && <span className="pill">{nutri}</span>}
-            {nova && <span className="pill" title={nova}>{nova.split(":")[0]}</span>}
+            {nova && (
+              <span className="pill" title={nova}>
+                {nova.split(":")[0]}
+              </span>
+            )}
           </div>
-          <p className="muted">
+
+          <ScoreMeter score={product.eco.score} />
+
+          <p className="muted score-caption">
             {product.eco.known
-              ? `${scoreLabel(product.eco.score)}. Eco-Score is Open Food Facts' 0 to 100 environmental rating, where higher is better.`
-              : "Open Food Facts has no Eco-Score for this product, so it can't be compared."}
+              ? `${scoreLabel(product.eco.score)} · Open Food Facts environmental rating (0–100, higher is better).`
+              : "Open Food Facts has no Eco-Score for this product yet, so it can't be compared."}
           </p>
+
           <div className="actions">
             <button
               type="button"
               className={inBasket ? "secondary" : undefined}
               onClick={() => (inBasket ? basket.remove(product.code) : basket.add(product))}
             >
-              {inBasket ? "Remove from basket" : "Add to basket"}
+              {inBasket ? "Saved in basket" : "Add to basket"}
             </button>
+            {inBasket && (
+              <Link to="/basket" className="button-link secondary">
+                View basket
+              </Link>
+            )}
           </div>
         </div>
       </section>
 
       <section className="card">
-        <h2>Greener alternatives</h2>
+        <div className="section-head">
+          <h2>Greener alternatives</h2>
+          {alternatives.length > 0 && (
+            <span className="muted">From {state.data.pool_size} popular items</span>
+          )}
+        </div>
+
         {alternatives.length > 0 ? (
           <>
-            <p className="muted">
-              Products from the same category with a higher Eco-Score, best first. The percentage
-              shows how many of the product's categories the alternative also has, so you can tell
-              a true substitute from a loose match.
+            <p className="muted section-sub">
+              Similar products in this category that score at least 10 Eco-Score points higher.
             </p>
             <ul className="product-list">
-              {alternatives.map((alt) => (
-                <li key={alt.code}>
-                  <Link to={`/p/${alt.code}`} className="product-row">
-                    <ProductThumb name={alt.name} imageUrl={alt.image_url} />
-                    <span className="product-meta">
-                      <strong>{alt.name || "Unnamed product"}</strong>
-                      <span className="muted">
-                        {alt.brand ?? "Unknown brand"} · {similarityLabel(alt.similarity)}
+              {alternatives.map((alt, index) => {
+                const altNutri = nutriLabel(alt.nutri_grade);
+                return (
+                  <li key={alt.code}>
+                    <Link
+                      to={`/p/${alt.code}`}
+                      className={`product-row alt-row ${index === 0 ? "top-pick" : ""}`}
+                    >
+                      <ProductThumb name={alt.name} imageUrl={alt.image_url} />
+                      <span className="product-meta">
+                        <span className="alt-title-line">
+                          <strong>{alt.name || "Unnamed product"}</strong>
+                          {index === 0 && <span className="best-tag">Best swap</span>}
+                        </span>
+                        <span className="muted">
+                          {[alt.brand, alt.quantity].filter(Boolean).join(" · ") || "Unknown brand"}
+                        </span>
+                        <span className="alt-pills">
+                          <span className="gain-pill">+{alt.eco_gain} pts</span>
+                          <span className="meta-pill">
+                            {Math.round(alt.similarity * 100)}% category match
+                          </span>
+                          {altNutri && <span className="meta-pill">{altNutri}</span>}
+                        </span>
+                        <ScoreMeter
+                          score={alt.eco.score}
+                          compareTo={product.eco.score}
+                          compact
+                        />
                       </span>
-                      <span className="gain">+{alt.eco_gain} Eco-Score points</span>
-                    </span>
-                    <EcoBadge score={alt.eco.score} grade={alt.eco.grade} />
-                  </Link>
-                </li>
-              ))}
+                      <EcoBadge score={alt.eco.score} grade={alt.eco.grade} />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : (
           <p className="muted">{note ?? "No alternatives found."}</p>
         )}
-        <p className="fineprint">
-          Compared against {state.data.pool_size} products in the category. {attribution}
-        </p>
       </section>
     </div>
   );

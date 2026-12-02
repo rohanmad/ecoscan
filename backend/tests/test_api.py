@@ -81,14 +81,14 @@ class FakeOFF:
             if product is None:
                 return httpx.Response(200, json={"status": 0, "status_verbose": "not found"})
             return httpx.Response(200, json={"status": 1, "product": product})
-        if path == "/api/v2/search":
+        if path == "/search":
             if self.status_for_search:
                 return httpx.Response(self.status_for_search.pop(0))
-            if "categories_tags" in query:
-                tag = query["categories_tags"][0]
-                return httpx.Response(200, json={"products": self.category_products.get(tag, [])})
-            term = query.get("search_terms", [""])[0].lower()
-            return httpx.Response(200, json={"products": self.search_hits.get(term, [])})
+            q = query.get("q", [""])[0]
+            if q.startswith('categories:"') and q.endswith('"'):
+                tag = q[len('categories:"') : -1]
+                return httpx.Response(200, json={"hits": self.category_products.get(tag, [])})
+            return httpx.Response(200, json={"hits": self.search_hits.get(q.lower(), [])})
         return httpx.Response(404)
 
 
