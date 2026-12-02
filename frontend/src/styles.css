@@ -380,10 +380,32 @@ input:focus {
   transition: border-color 140ms ease, background 140ms ease;
 }
 
-.chip-button:hover {
+.chip-button:hover,
+.chip-button.active {
   background: var(--brand-soft);
-  border-color: rgba(30, 107, 69, 0.35);
+  border-color: rgba(30, 107, 69, 0.4);
   color: var(--brand);
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.top-title {
+  margin-top: 10px;
+}
+
+.rank-num {
+  width: 26px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--muted);
+  flex-shrink: 0;
 }
 
 /* Buttons */

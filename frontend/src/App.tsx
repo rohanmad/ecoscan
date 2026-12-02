@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes } from "react-router";
 import { BasketPage } from "./pages/BasketPage";
 import { HomePage } from "./pages/HomePage";
 import { ProductPage } from "./pages/ProductPage";
+import { TopRatedPage } from "./pages/TopRatedPage";
 import { useBasket } from "./useBasket";
 
 export function App() {
@@ -34,6 +35,7 @@ export function App() {
             <NavLink to="/" end>
               Find
             </NavLink>
+            <NavLink to="/top-rated">Top Rated</NavLink>
             <NavLink to="/basket" className="nav-basket">
               Basket
               {items.length > 0 && <span className="count-chip">{items.length}</span>}
@@ -44,6 +46,7 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/top-rated" element={<TopRatedPage />} />
           <Route path="/p/:code" element={<ProductPage />} />
           <Route path="/basket" element={<BasketPage />} />
           <Route

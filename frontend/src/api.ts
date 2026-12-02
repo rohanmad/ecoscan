@@ -90,6 +90,11 @@ export const api = {
     getJson<AlternativesResponse>(`/products/${code}/alternatives?limit=${limit}`),
   search: (query: string) =>
     getJson<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),
+  topRated: (category?: string, limit = 20) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (category) params.set("category", category);
+    return getJson<SearchResponse>(`/top-rated?${params.toString()}`);
+  },
 };
 
 /** Barcodes are 8-14 digits (EAN-8, UPC-A, EAN-13, GTIN-14). */

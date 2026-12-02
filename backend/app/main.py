@@ -110,4 +110,13 @@ def create_app(
         results = await request.app.state.service.search(q, limit)
         return SearchResponse(results=results)
 
+    @app.get("/api/top-rated", response_model=SearchResponse)
+    async def top_rated(
+        request: Request,
+        category: str | None = Query(default=None, pattern=r"^en:[a-z0-9-]+$"),
+        limit: int = Query(default=20, ge=1, le=30),
+    ) -> SearchResponse:
+        results = await request.app.state.service.get_top_rated(category=category, limit=limit)
+        return SearchResponse(results=results)
+
     return app

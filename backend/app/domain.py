@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-VALID_ECO_GRADES = frozenset({"a", "b", "c", "d", "e", "f"})
+VALID_ECO_GRADES = frozenset({"a+", "a", "b", "c", "d", "e", "f"})
 VALID_NUTRI_GRADES = frozenset({"a", "b", "c", "d", "e"})
 NUTRI_RANK = {grade: rank for rank, grade in enumerate("abcde")}
 
@@ -227,6 +227,8 @@ def normalize_product(raw: dict[str, Any]) -> Product:
         raw_score = raw.get("environmental_score_score")
 
     grade = _clean_text(raw_grade).lower()
+    if grade == "a-plus":
+        grade = "a+"
     score = _as_score(raw_score)
     eco = EcoScore(
         known=score is not None,

@@ -148,3 +148,34 @@ class ProductService:
             lambda: self._off.search_text(query, page_size=limit),
         )
         return [normalize_product(raw) for raw in raws if raw.get("code")]
+
+    async def get_top_rated(self, category: str | None = None, limit: int = 20) -> list[Product]:
+        cat_key = (category or "all").strip().lower()
+        key = f"top_rated:{cat_key}"
+        raws = await self._cached(
+            key,
+            self._settings.category_ttl_seconds,
+            lambda: self._off.search_top_rated(
+                category=category, min_score=75 if category else 80, page_size=40
+            ),
+        )
+        products = [
+            p
+            for raw in raws
+            if raw.get("code")
+            and (p := normalize_product(raw)).name
+            and p.eco.known
+            and p.eco.score is not None
+        ]
+        products.sort(key=lambda p: (-(p.eco.score or 0), -p.popularity, p.name.lower()))
+        seen: set[tuple[str, str]] = set()
+        unique: list[Product] = []
+        for product in products:
+            dedupe = (product.name.lower(), (product.brand or "").lower())
+            if dedupe in seen:
+                continue
+            seen.add(dedupe)
+            unique.append(product)
+            if len(unique) >= limit:
+                break
+        return unique

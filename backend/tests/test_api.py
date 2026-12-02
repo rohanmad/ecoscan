@@ -85,6 +85,8 @@ class FakeOFF:
             if self.status_for_search:
                 return httpx.Response(self.status_for_search.pop(0))
             q = query.get("q", [""])[0]
+            if "environmental_score_score:" in q:
+                return httpx.Response(200, json={"hits": [HONEY, PEANUT, NOCCIOLATA]})
             if q.startswith('categories:"') and q.endswith('"'):
                 tag = q[len('categories:"') : -1]
                 return httpx.Response(200, json={"hits": self.category_products.get(tag, [])})
@@ -195,6 +197,16 @@ def test_search_returns_normalized_results(client):
 
 def test_search_rejects_too_short_queries(client):
     assert client.get("/api/search?q=a").status_code == 422
+
+
+def test_top_rated_returns_highest_scores_first(client):
+    body = client.get("/api/top-rated?limit=2").json()
+    assert [p["name"] for p in body["results"]] == ["Liquid honey", "Peanut butter"]
+    assert "Open Food Facts" in body["attribution"]
+
+
+def test_top_rated_rejects_invalid_category_tag(client):
+    assert client.get("/api/top-rated?category=not-a-tag").status_code == 422
 
 
 def test_upstream_busy_returns_503_with_retry_after(tmp_path, off, monkeypatch):

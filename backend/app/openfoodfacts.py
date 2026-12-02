@@ -148,3 +148,25 @@ class OpenFoodFactsClient:
             self._search_throttle,
         )
         return list(data.get("hits") or [])
+
+    async def search_top_rated(
+        self,
+        category: str | None = None,
+        min_score: int = 80,
+        page_size: int = 30,
+    ) -> list[dict[str, Any]]:
+        q = f"environmental_score_score:[{min_score} TO 100]"
+        if category:
+            q = f'categories:"{category}" AND {q}'
+        data = await self._get(
+            self._search_http,
+            "/search",
+            {
+                "q": q,
+                "fields": SEARCH_FIELDS,
+                "page_size": page_size,
+                "sort_by": "-unique_scans_n",
+            },
+            self._search_throttle,
+        )
+        return list(data.get("hits") or [])
