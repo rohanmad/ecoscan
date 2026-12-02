@@ -1,0 +1,19 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      ECOSWAP_USER_AGENT: ${ECOSWAP_USER_AGENT:-EcoSwap/0.1 (personal project)}
+    volumes:
+      - ecoswap-data:/data
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  ecoswap-data:

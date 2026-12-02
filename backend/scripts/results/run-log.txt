@@ -1,0 +1,159 @@
+sampled 12 from en:sweet-spreads (page had 100)
+sampled 12 from en:peanut-butters (page had 100)
+sampled 12 from en:oat-milks (page had 100)
+sampled 12 from en:yogurts (page had 100)
+sampled 12 from en:pasta (page had 100)
+
+Total sampled: 60 products across 5 categories
+
+Cold pass (empty cache):
+  200   20372ms  alts=5  Bonne maman pate a tartiner noisettes et
+  502   27160ms  alts=0  nutella
+  200   13818ms  alts=0  Nutella
+  200   13875ms  alts=5  Confiture fruits rouges intenses
+  502   26450ms  alts=0  Confiture De Fraises Aicha
+  502   23939ms  alts=0  Delicia
+  200     198ms  alts=5  Nutella
+  200    8550ms  alts=5  Be Nuts! Pâte à tartiner Cacahuète
+  200    5861ms  alts=5  Noisettes & cacao
+  200     187ms  alts=5  Pâte à tartiner Bio - 350g
+  200   12601ms  alts=5  La delicieuse
+  200     225ms  alts=5  Nutella
+  200    5234ms  alts=5  Peanut Butter - Smooth
+  200    5469ms  alts=5  Smooth Peanut Butter
+  200   13180ms  alts=5  Beurre de cacahuètes
+  200     199ms  alts=5  Be Nuts ! - Pâte à tartiner Cacahuète
+  200     600ms  alts=5  Pindakaas
+  200     599ms  alts=5  Peanut Butter Crunchy
+  200     598ms  alts=0  Beurre de cacahuètes Bio
+  200     601ms  alts=5  Beurre de cacahuètes
+  200     599ms  alts=5  CREAMY PEANUT BUTTER
+  200     595ms  alts=0  Beurre de Cacahuètes
+  200     605ms  alts=5  Be Nuts! Crémeux
+  200    8565ms  alts=0  Purée 100% cacahuètes bio
+  200   12312ms  alts=5  Bebida de avena
+  200    5458ms  alts=0  Boisson à l'avoine
+  200     178ms  alts=5  tej
+  200    4671ms  alts=5  Oatly! Barista Edition Hafer
+  200     191ms  alts=5  Barista Haver (new)
+  200     603ms  alts=5  Oat Barista Blend
+  200     594ms  alts=5  Bebida De Avena
+  200     602ms  alts=5  Boisson avoine bq 1l
+  200   11132ms  alts=5  Oat No Sugars
+  200     194ms  alts=5  Lait avoine amande
+  200   24802ms  alts=1  Avoine Bio
+  200     188ms  alts=5  Oat Milk (Barista Style)
+  200    4774ms  alts=5  Kéfir Doux Nature
+  200   12660ms  alts=5  قلوتي
+  200     196ms  alts=5  Kéfir Nature
+  200   29011ms  alts=5  Danone (zéro sucre ajouté zéro matière g
+  200   18983ms  alts=3  Yaourt a Boire Hipro Mangue
+  200     183ms  alts=5  Tendre nature
+  200    4644ms  alts=5  غلال القمح
+  200   12856ms  alts=5  ديليسيوس بيرلي
+  200    9856ms  alts=5  danino
+  200     193ms  alts=5  ياغورت ممزوج ناعم كريمي
+  200   14183ms  alts=0  Framboise délicate
+  200     203ms  alts=5  Chergui creme 🥭 mangue
+  200     607ms  alts=0  Buldak hot chicken Flavour Ramen
+  502   32349ms  alts=0  Nouilles Instantanées Goût Boeuf
+  200    2980ms  alts=5  Lustucru gnocchi a poeler star 300g
+  200   13249ms  alts=5  Linguine- Pâtes alimentaires de semoule 
+  200   22880ms  alts=1  Ramen saveur boeuf
+  200     185ms  alts=0  céréales et légumes, façon pad thaï, bio
+  200     611ms  alts=0  Spaghetti blé complet Bio
+  200     601ms  alts=0  Barilla Fusilli
+  200     603ms  alts=0  Nouilles aux oeufs
+  200    4215ms  alts=5  Pâtes coquillettes 1kg
+  200   34572ms  alts=5  Fusilli Blé complet
+  200     283ms  alts=5  Ramen
+
+Warm pass (cache populated):
+  200       6ms  alts=5  Bonne maman pate a tartiner noisettes et
+  200   34095ms  alts=0  nutella
+  200       6ms  alts=0  Nutella
+  200       5ms  alts=5  Confiture fruits rouges intenses
+  200    7129ms  alts=5  Confiture De Fraises Aicha
+  200       4ms  alts=5  Delicia
+  200      11ms  alts=5  Nutella
+  200       4ms  alts=5  Be Nuts! Pâte à tartiner Cacahuète
+  200       2ms  alts=5  Noisettes & cacao
+  200       2ms  alts=5  Pâte à tartiner Bio - 350g
+  200       2ms  alts=5  La delicieuse
+  200       2ms  alts=5  Nutella
+  200       2ms  alts=5  Peanut Butter - Smooth
+  200       2ms  alts=5  Smooth Peanut Butter
+  200       2ms  alts=5  Beurre de cacahuètes
+  200       3ms  alts=5  Be Nuts ! - Pâte à tartiner Cacahuète
+  200       2ms  alts=5  Pindakaas
+  200       2ms  alts=5  Peanut Butter Crunchy
+  200       2ms  alts=0  Beurre de cacahuètes Bio
+  200       2ms  alts=5  Beurre de cacahuètes
+  200       2ms  alts=5  CREAMY PEANUT BUTTER
+  200       2ms  alts=0  Beurre de Cacahuètes
+  200       2ms  alts=5  Be Nuts! Crémeux
+  200       4ms  alts=0  Purée 100% cacahuètes bio
+  200       2ms  alts=5  Bebida de avena
+  200       3ms  alts=0  Boisson à l'avoine
+  200       1ms  alts=5  tej
+  200       2ms  alts=5  Oatly! Barista Edition Hafer
+  200       2ms  alts=5  Barista Haver (new)
+  200       1ms  alts=5  Oat Barista Blend
+  200       1ms  alts=5  Bebida De Avena
+  200       1ms  alts=5  Boisson avoine bq 1l
+  200       2ms  alts=5  Oat No Sugars
+  200       2ms  alts=5  Lait avoine amande
+  200       4ms  alts=1  Avoine Bio
+  200       1ms  alts=5  Oat Milk (Barista Style)
+  200       1ms  alts=5  Kéfir Doux Nature
+  200       1ms  alts=5  قلوتي
+  200       1ms  alts=5  Kéfir Nature
+  200       4ms  alts=5  Danone (zéro sucre ajouté zéro matière g
+  200       3ms  alts=3  Yaourt a Boire Hipro Mangue
+  200       1ms  alts=5  Tendre nature
+  200       2ms  alts=5  غلال القمح
+  200       2ms  alts=5  ديليسيوس بيرلي
+  200       3ms  alts=5  danino
+  200       1ms  alts=5  ياغورت ممزوج ناعم كريمي
+  200       5ms  alts=0  Framboise délicate
+  200       1ms  alts=5  Chergui creme 🥭 mangue
+  200       1ms  alts=0  Buldak hot chicken Flavour Ramen
+  200       3ms  alts=1  Nouilles Instantanées Goût Boeuf
+  200       4ms  alts=5  Lustucru gnocchi a poeler star 300g
+  200       3ms  alts=5  Linguine- Pâtes alimentaires de semoule 
+  200       2ms  alts=1  Ramen saveur boeuf
+  200       1ms  alts=0  céréales et légumes, façon pad thaï, bio
+  200       1ms  alts=0  Spaghetti blé complet Bio
+  200       1ms  alts=0  Barilla Fusilli
+  200       1ms  alts=0  Nouilles aux oeufs
+  200       1ms  alts=5  Pâtes coquillettes 1kg
+  200       5ms  alts=5  Fusilli Blé complet
+  200       1ms  alts=5  Ramen
+{
+  "cold": {
+    "requests": 60,
+    "http_200": 56,
+    "upstream_or_other_errors": 4,
+    "eco_score_coverage_pct": 91.1,
+    "products_with_alternative_pct": 88.2,
+    "median_alternatives_per_product": 5,
+    "median_top_eco_gain": 25,
+    "median_top_similarity_pct": 100.0,
+    "latency_p50_ms": 2979.6,
+    "latency_p95_ms": 22880.0
+  },
+  "warm": {
+    "requests": 60,
+    "http_200": 60,
+    "upstream_or_other_errors": 0,
+    "eco_score_coverage_pct": 91.7,
+    "products_with_alternative_pct": 87.3,
+    "median_alternatives_per_product": 5,
+    "median_top_eco_gain": 24.5,
+    "median_top_similarity_pct": 100.0,
+    "latency_p50_ms": 1.9,
+    "latency_p95_ms": 5.9
+  }
+}
+
+Wrote /Users/rohanmadan/resume/ecoswap/backend/scripts/results/eval-20261202-184219.json
