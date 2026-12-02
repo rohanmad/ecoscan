@@ -120,7 +120,7 @@ def test_product_lookup_returns_normalized_product(client):
     body = client.get(f"/api/products/{NUTELLA['code']}").json()
     assert body["name"] == "Nutella"
     assert body["brand"] == "Ferrero"
-    assert body["eco"] == {"known": True, "grade": "f", "score": 12}
+    assert body["eco"] == {"known": True, "grade": "f", "score": 12, "breakdown": None}
     assert body["category"] == "Sweet spreads"
     assert "category_tags" not in body  # internal field is not exposed
 

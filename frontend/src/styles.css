@@ -802,6 +802,83 @@ button.small {
   flex-shrink: 0;
 }
 
+/* Eco-Score breakdown */
+.breakdown-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.breakdown-row:first-child {
+  border-top: 0;
+}
+
+.breakdown-row.base-row {
+  background: #faf9f5;
+}
+
+.breakdown-row.total-row {
+  background: var(--surface-tint);
+  border-top: 1px solid var(--line-strong);
+}
+
+.breakdown-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.breakdown-text strong {
+  font-size: 0.92rem;
+}
+
+.breakdown-text .muted {
+  font-size: 0.82rem;
+}
+
+.pts {
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pts.pos {
+  background: var(--brand-soft);
+  color: var(--good);
+}
+
+.pts.neg {
+  background: #fdf0ee;
+  color: var(--poor);
+}
+
+.pts.neutral {
+  background: var(--surface-tint);
+  color: var(--ink);
+}
+
+.pts.total {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 /* Loading & scanner */
 .loading-card {
   text-align: center;

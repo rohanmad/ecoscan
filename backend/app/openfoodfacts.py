@@ -17,8 +17,8 @@ from app.config import Settings
 
 PRODUCT_FIELDS = (
     "code,product_name,product_name_en,generic_name,brands,categories_tags,"
-    "ecoscore_grade,ecoscore_score,nutriscore_grade,nova_group,image_front_small_url,quantity,"
-    "unique_scans_n"
+    "ecoscore_grade,ecoscore_score,ecoscore_data,nutriscore_grade,nova_group,"
+    "image_front_small_url,quantity,unique_scans_n"
 )
 SEARCH_FIELDS = (
     "code,product_name,product_name_en,generic_name,brands,categories,"

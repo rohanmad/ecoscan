@@ -186,3 +186,41 @@ def test_rank_limits_brand_repetition_when_other_brands_exist():
     ]
     results = rank_alternatives(source, pool, min_gain=10, limit=3, max_per_brand=2)
     assert [r.brand for r in results] == ["Store", "Store", "Rigoni"]
+
+
+def test_normalize_extracts_ecoscore_breakdown():
+    record = raw(
+        "3017620422003",
+        "Nutella",
+        12,
+        grade="f",
+        ecoscore_data={
+            "agribalyse": {
+                "name_en": "Chocolate spread with hazelnuts",
+                "score": 42,
+                "co2_total": 9.11,
+            },
+            "adjustments": {
+                "origins_of_ingredients": {
+                    "value": -5,
+                    "warning": "origins_are_100_percent_unknown",
+                },
+                "packaging": {"value": -15, "warning": "unscored_shape"},
+                "production_system": {"value": 0, "labels": []},
+                "threatened_species": {"value": -10, "ingredient": "en:palm-oil"},
+            },
+        },
+    )
+    product = normalize_product(record)
+    b = product.eco.breakdown
+    assert b is not None
+    assert b.base_score == 42
+    assert b.base_category == "Chocolate spread with hazelnuts"
+    assert b.co2_per_kg == 9.11
+    assert [(f.label, f.points) for f in b.factors] == [
+        ("Origins & transport", -5),
+        ("Packaging", -15),
+        ("Eco certifications", 0),
+        ("Threatened species", -10),
+    ]
+    assert "palm oil" in (b.factors[3].detail or "").lower()

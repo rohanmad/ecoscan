@@ -129,6 +129,59 @@ export function ProductPage() {
         </div>
       </section>
 
+      {product.eco.known && product.eco.breakdown && (
+        <section className="card">
+          <div className="section-head">
+            <h2>Why this Eco-Score?</h2>
+            {product.eco.breakdown.co2_per_kg !== null && (
+              <span className="meta-pill">
+                ~{product.eco.breakdown.co2_per_kg} kg CO₂e / kg
+              </span>
+            )}
+          </div>
+          <p className="muted section-sub">
+            Open Food Facts starts from the Agribalyse lifecycle score for this food type, then
+            adds bonuses or penalties for sourcing, packaging, certifications, and threatened
+            species.
+          </p>
+          <ul className="breakdown-list">
+            {product.eco.breakdown.base_score !== null && (
+              <li className="breakdown-row base-row">
+                <span className="breakdown-text">
+                  <strong>Lifecycle base (Agribalyse)</strong>
+                  {product.eco.breakdown.base_category && (
+                    <span className="muted">{product.eco.breakdown.base_category}</span>
+                  )}
+                </span>
+                <span className="pts neutral">{product.eco.breakdown.base_score}</span>
+              </li>
+            )}
+            {product.eco.breakdown.factors.map((factor) => {
+              const tone = factor.points > 0 ? "pos" : factor.points < 0 ? "neg" : "neutral";
+              const sign = factor.points > 0 ? "+" : "";
+              return (
+                <li key={factor.label} className="breakdown-row">
+                  <span className="breakdown-text">
+                    <strong>{factor.label}</strong>
+                    {factor.detail && <span className="muted">{factor.detail}</span>}
+                  </span>
+                  <span className={`pts ${tone}`}>
+                    {sign}
+                    {factor.points}
+                  </span>
+                </li>
+              );
+            })}
+            <li className="breakdown-row total-row">
+              <span className="breakdown-text">
+                <strong>Final Eco-Score</strong>
+              </span>
+              <span className="pts total">{product.eco.score} / 100</span>
+            </li>
+          </ul>
+        </section>
+      )}
+
       <section className="card">
         <div className="section-head">
           <h2>Greener alternatives</h2>
